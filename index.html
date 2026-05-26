@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aviator Pattern Analytics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #111827;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen flex flex-col">
+
+    <header class="border-b border-gray-800 bg-gray-900/50 backdrop-blur-md sticky top-0 z-50 px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+            <div class="bg-red-600 p-2 rounded-lg text-white font-bold animate-pulse">
+                ✈️
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-wider text-white">AVIATOR <span class="text-red-500">ANALYTICS</span></h1>
+                <p class="text-xs text-gray-400">Gerenciador Avançado de Padrões</p>
+            </div>
+        </div>
+        <div class="text-xs bg-gray-800 px-3 py-1.5 rounded-full border border-gray-700 text-gray-300">
+            Status do OCR: <span id="ocr-status" class="text-green-400 font-semibold">Pronto</span>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <div class="lg:col-span-3 flex flex-col space-y-2">
+            <button id="btn-tab-upload" onclick="switchTab('upload')" class="tab-btn w-full text-left px-4 py-3 rounded-xl font-medium transition-all duration-200 bg-red-600 text-white shadow-lg shadow-red-900/20">
+                📁 Armazenamento & Cadastro
+            </button>
+            <button id="btn-tab-search" onclick="switchTab('search')" class="tab-btn w-full text-left px-4 py-3 rounded-xl font-medium transition-all duration-200 bg-gray-800 text-gray-400 hover:bg-gray-700/50">
+                🔍 Análise em Tempo Real
+            </button>
+
+            <div class="bg-gray-900/40 border border-gray-800 rounded-xl p-4 mt-4 hidden lg:block">
+                <h3 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Banco de Dados</h3>
+                <p class="text-2xl font-bold text-white" id="pattern-count">0</p>
+                <p class="text-xs text-gray-500">Padrões salvos no LocalStorage</p>
+            </div>
+        </div>
+
+        <div class="lg:col-span-9 bg-gray-900/20 border border-gray-800 rounded-2xl p-6 backdrop-blur-sm">
+            
+            <div id="tab-upload" class="tab-content space-y-6">
+                <div>
+                    <h2 class="text-xl font-bold text-white">Cadastrar Novo Padrão</h2>
+                    <p class="text-sm text-gray-400">Salve sequências e prints estratégicos para calibração da IA.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Nome do Padrão</label>
+                            <input type="text" id="pattern-name" placeholder="Ex: Sequência de Rosas Intercaladas" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-red-500 transition-colors">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Sequência de Multiplicadores (Separados por espaço ou vírgula)</label>
+                            <input type="text" id="pattern-sequence" placeholder="Ex: 1.20, 2.50, 1.05, 12.40" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-red-500 transition-colors">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Notas / Estratégia de Entrada</label>
+                            <textarea id="pattern-notes" rows="4" placeholder="Descreva o comportamento ou gatilho de entrada deste padrão..." class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-red-500 transition-colors custom-scrollbar resize-none"></textarea>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Print do Histórico</label>
+                        <div class="border-2 border-dashed border-gray-700 hover:border-red-500/50 rounded-xl p-4 h-[245px] flex flex-col items-center justify-center text-center cursor-pointer relative overflow-hidden transition-colors bg-gray-900/50 group" onclick="document.getElementById('file-upload-save').click()">
+                            <input type="file" id="file-upload-save" accept="image/*" class="hidden" onchange="previewImage(this, 'preview-save')">
+                            
+                            <div id="preview-save-placeholder" class="space-y-2 group-hover:scale-105 transition-transform">
+                                <span class="text-3xl">📸</span>
+                                <p class="text-sm text-gray-300 font-medium">Clique para fazer upload ou arraste</p>
+                                <p class="text-xs text-gray-500">Aceita capturas de tela do jogo</p>
+                            </div>
+                            <img id="preview-save" class="absolute inset-0 w-full h-full object-contain hidden bg-black/40">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-4 border-t border-gray-800">
+                    <button onclick="savePattern()" class="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-semibold px-6 py-3 rounded-xl shadow-lg shadow-red-900/30 transition-all transform hover:-translate-y-0.5">
+                        Gravar Padrão no Banco
+                    </button>
+                </div>
+            </div>
+
+            <div id="tab-search" class="tab-content space-y-6 hidden">
+                <div>
+                    <h2 class="text-xl font-bold text-white">Análise em Tempo Real</h2>
+                    <p class="text-sm text-gray-400">Suba o print atual das rodadas para cruzar com os padrões salvos.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Captura da Tela Atual</label>
+                        <div class="border-2 border-dashed border-gray-700 hover:border-blue-500/50 rounded-xl p-4 h-[200px] flex flex-col items-center justify-center text-center cursor-pointer relative overflow-hidden transition-colors bg-gray-900/50 group" onclick="document.getElementById('file-upload-search').click()">
+                            <input type="file" id="file-upload-search" accept="image/*" class="hidden" onchange="previewImage(this, 'preview-search')">
+                            
+                            <div id="preview-search-placeholder" class="space-y-2 group-hover:scale-105 transition-transform">
+                                <span class="text-3xl">🔮</span>
+                                <p class="text-sm text-gray-300 font-medium">Upload do Momento Atual</p>
+                                <p class="text-xs text-gray-500">Selecione o print recente</p>
+                            </div>
+                            <img id="preview-search" class="absolute inset-0 w-full h-full object-contain hidden bg-black/40">
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-900/50 border border-gray-800 rounded-xl p-4 flex flex-col justify-between">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 block mb-2">Dados Extraídos da Imagem</span>
+                            <div id="extracted-sequence-container" class="bg-black/40 min-h-[60px] rounded-lg p-3 border border-gray-800 text-sm flex flex-wrap gap-1.5 items-center">
+                                <span class="text-gray-500 italic text-xs">Nenhuma imagem processada ainda...</span>
+                            </div>
+                        </div>
+                        <div class="pt-4">
+                            <button onclick="analyzeLivePrint()" id="btn-search" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold px-4 py-3 rounded-xl transition-all shadow-lg shadow-indigo-95
